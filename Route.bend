@@ -1,7 +1,7 @@
 import Base
-import ../wire/Wire.bend as W
-import ../json/Json.bend as J
-import ../json/Codec.bend as C
+import ../bend-wire/Wire.bend as W
+import ../bend-json/Json.bend as J
+import ../bend-json/Codec.bend as C
 
 # Route: an HTTP API as a value (servant's job in the Haskell backend).
 #

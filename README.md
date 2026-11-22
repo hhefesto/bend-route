@@ -31,7 +31,7 @@ law is an equation of `rt.serve` on every request and every server:
   serves as `/p a | /p b`;
 - `text_round`: a text capture reads back what is printed for it.
 
-Mutants (`../mutants.sh route`, each caught; the proof that fails first):
+Mutants (`./mutants.sh`, each caught; the proof that fails first):
 nothing-hides-misses (`id_left.res`), second-bad-is-a-miss (`id_left.res`),
 second-sees-no-path (`alt_id_left`), unsupported-yields (`id_right.res`),
 misses-in-a-ring (`max_assoc`), segment-read-twice (`seg.ps`),
@@ -39,3 +39,22 @@ text-trimmed (`text_round`).
 
 Not yet: a number capture's print-then-parse (it needs Nat.show's digits
 reasoned about), and a router built from the description proved equal to it.
+
+## This repository
+
+Written for mugen-app (mugen's chat in a browser) as part of its Bend
+backend, which replaced a Haskell one: a mention above of `backend/`,
+`server/` or `server/test/compare.sh` is that app's. The libraries written
+with it: [bend-wire](https://github.com/hhefesto/bend-wire), [bend-json](https://github.com/hhefesto/bend-json), [bend-files](https://github.com/hhefesto/bend-files), [bend-md](https://github.com/hhefesto/bend-md), [bend-sha2](https://github.com/hhefesto/bend-sha2), [bend-radix](https://github.com/hhefesto/bend-radix), [bend-text](https://github.com/hhefesto/bend-text), [bend-time](https://github.com/hhefesto/bend-time), [bend-entropy](https://github.com/hhefesto/bend-entropy), [bend-bcrypt](https://github.com/hhefesto/bend-bcrypt), [bend-bucket](https://github.com/hhefesto/bend-bucket).
+
+**Using it.** Bend imports by path: clone this repository as `bend-route/`
+beside your code, with the ones it imports beside it (`bend-json/`, `bend-wire/`),
+and import it: `import ../bend-route/Route.bend as X`. In a Nix build, copy the flake's
+source (or its `packages.default`) there.
+
+**Checks** (`nix flake check`, with the pinned Bend 2.0.39):
+`bend PROOF.bend --verdict` (its laws, rechecked by the BendTT kernel);
+`./mutants.sh` (each mistake in `probe/mutants/` caught by the laws);
+`bend FILE.bend --check-only` on each module.
+
+**License**: MIT (`LICENSE`).

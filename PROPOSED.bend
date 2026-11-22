@@ -4,7 +4,7 @@
 # request and every server.
 
 import Base
-import ../wire/Wire.bend as W
+import ../bend-wire/Wire.bend as W
 import ./Route.bend as R
 
 # Nothing is choice's identity, on the left and on the right: an API offered

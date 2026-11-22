@@ -2,7 +2,7 @@
 # checks every def, `--verdict` rechecks them with BendTT's kernel.
 
 import Base
-import ../wire/Wire.bend as W
+import ../bend-wire/Wire.bend as W
 import ./Route.bend as R
 import ./PROPOSED.bend as Proposed
 
