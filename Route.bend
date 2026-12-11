@@ -509,6 +509,18 @@ def rt.apply(+a: rt.Api, s: rt.Server(a), i: rt.In(a)) -> IO(W.wr.Resp):
     case rt.Nothing{} u e:
       match e:
 
+# the words of a 400, as servant writes them (BSL8.pack: a byte a character,
+# its low eight bits, so "é" goes out as 0xE9, not as its UTF-8)
+def rt.c8(s: String) -> List<&2, U32>:
+  match s:
+    case SNil{}:
+      []
+    case SCon{Chr{c}, t}:
+      U32.and(c, 255) <> rt.c8(t)
+
+def rt.bad(m: String) -> W.wr.Resp:
+  W.wr.Resp{400, [], W.wr.Bytes{rt.c8(m)}}
+
 def rt.miss(w: rt.Why) -> W.wr.Resp:
   match w:
     case rt.NotFound{}:
@@ -518,7 +530,7 @@ def rt.miss(w: rt.Why) -> W.wr.Resp:
     case rt.Unsupported{}:
       W.wr.Resp{415, [], W.wr.Text{""}}
     case rt.Unread{m}:
-      W.wr.Resp{400, [], W.wr.Text{m}}
+      rt.bad(m)
 
 def rt.fin(+a: rt.Api, s: rt.Server(a), r: rt.Res<rt.In(a)>) -> IO(W.wr.Resp):
   match r:
@@ -527,7 +539,7 @@ def rt.fin(+a: rt.Api, s: rt.Server(a), r: rt.Res<rt.In(a)>) -> IO(W.wr.Resp):
     case rt.No{w}:
       IO.pure(W.wr.Resp, rt.miss(w))
     case rt.Bad{m}:
-      IO.pure(W.wr.Resp, W.wr.Resp{400, [], W.wr.Text{m}})
+      IO.pure(W.wr.Resp, rt.bad(m))
 
 # A request served: read by the API, then answered by the server
 def rt.serve(+a: rt.Api, s: rt.Server(a), +req: W.wr.Req) -> IO(W.wr.Resp):

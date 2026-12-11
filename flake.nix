@@ -5,7 +5,8 @@
     # the pinned Bend (2.0.39, with BendTT for --verdict), as mugen-app's
     bend-frp.url = "github:hhefesto/bend-frp";
     nixpkgs.follows = "bend-frp/nixpkgs";
-    bend-json = { url = "github:hhefesto/bend-json"; inputs.bend-frp.follows = "bend-frp"; };
+    bend-time = { url = "github:hhefesto/bend-time"; inputs.bend-frp.follows = "bend-frp"; };
+    bend-json = { url = "github:hhefesto/bend-json"; inputs.bend-frp.follows = "bend-frp"; inputs.bend-time.follows = "bend-time"; };
     bend-wire = { url = "github:hhefesto/bend-wire"; inputs.bend-frp.follows = "bend-frp"; };
   };
 
@@ -16,7 +17,7 @@
       lib = pkgs.lib;
       bend = bend-frp.packages.${system}.bend;
       # the libraries this one imports (../bend-NAME/), put beside it
-      deps = [ "json" "wire" ];
+      deps = [ "json" "time" "wire" ];
       modules = [ "Route" ];
       # modules over foreign (C) effects: the check names those defs, and
       # nothing else may fail
