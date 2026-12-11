@@ -31,11 +31,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795330354,
-        "narHash": "sha256-X7n2NTMLMSVlUlWakLXKd7inDqsxtmcI4xxY48Shcao=",
+        "lastModified": 1796968789,
+        "narHash": "sha256-qNSPqvsE4VbHan57S8DqSM7btNNpQ3KhjrskgqbGh+U=",
         "owner": "hhefesto",
         "repo": "bend-json",
-        "rev": "e6ce41dafa3eb3586769b3ceec4f9656d8f9a36d",
+        "rev": "8a4e24709a764400ee571b1ee0372c8542c21c1d",
         "type": "github"
       },
       "original": {
