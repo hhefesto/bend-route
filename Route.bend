@@ -2,6 +2,8 @@ import Base
 import ../bend-wire/Wire.bend as W
 import ../bend-json/Json.bend as J
 import ../bend-json/Codec.bend as C
+import ../bend-json/Shape.bend as Sh
+import ../bend-json/Int.bend as I
 
 # Route: an HTTP API as a value (servant's job in the Haskell backend).
 #
@@ -35,6 +37,7 @@ type rt.Ty is Data:
   rt.TInt{}
   rt.TText{}
   rt.TNum{}
+  rt.TI64{}
 
 # an integer: its sign and size
 type rt.Int is Data:
@@ -47,6 +50,7 @@ type rt.Api is Data:
   rt.Hdr{name: String, k: rt.Api}
   rt.Peer{k: rt.Api}
   rt.Body{s: C.js.Sh, k: rt.Api}
+  rt.Json{t: Sh.sh.T, k: rt.Api}
   rt.Bytes{k: rt.Api}
   rt.Verb{m: String, s: C.js.Sh}
   rt.Raw{}
@@ -93,6 +97,8 @@ def rt.TVal(t: rt.Ty) -> Data:
       String
     case rt.TNum{}:
       J.js.Num
+    case rt.TI64{}:
+      String
 
 def rt.In(a: rt.Api) -> Data:
   match a:
@@ -108,6 +114,8 @@ def rt.In(a: rt.Api) -> Data:
       C.js.P<String, rt.In(k)>
     case rt.Body{s, k}:
       C.js.P<C.js.Val(s), rt.In(k)>
+    case rt.Json{t, k}:
+      C.js.P<J.js.Json, rt.In(k)>
     case rt.Bytes{k}:
       C.js.P<List<&2, U32>, rt.In(k)>
     case rt.Verb{m, s}:
@@ -133,6 +141,8 @@ def rt.Server(a: rt.Api) -> Type:
       String -> rt.Server(k)
     case rt.Body{s, k}:
       C.js.Val(s) -> rt.Server(k)
+    case rt.Json{t, k}:
+      J.js.Json -> rt.Server(k)
     case rt.Bytes{k}:
       List<&2, U32> -> rt.Server(k)
     case rt.Verb{m, s}:
@@ -237,6 +247,16 @@ def rt.num.read(+s: String) -> Result<&2, &2, String, J.js.Num>:
     case SCon{Chr{+c}, +t}:
       rt.num.first(J.js.d.of(c), U32.is_eq(c, 45), SCon{Chr{c}, t})
 
+# an Int64 (servant's Int64 capture: http-api-data's signed decimal, within
+# 64 bits), kept as its digits: a Nat past 2^48-1 stops a Bend program, and
+# a path may carry any number
+def rt.i64.read(r: Result<&2, &2, String, I.in.I>) -> Result<&2, &2, String, String>:
+  match r:
+    case Fail{m}:
+      Fail{m}
+    case Done{i}:
+      Done{I.in.show(i)}
+
 # A value of a type read from text (a capture's segment, a parameter's value)
 def rt.parse(t: rt.Ty, +s: String) -> Result<&2, &2, String, rt.TVal(t)>:
   match t:
@@ -248,6 +268,8 @@ def rt.parse(t: rt.Ty, +s: String) -> Result<&2, &2, String, rt.TVal(t)>:
       Done{s}
     case rt.TNum{}:
       rt.num.read(s)
+    case rt.TI64{}:
+      rt.i64.read(I.in.read(s))
 
 # and written back as text
 def rt.print(t: rt.Ty, v: rt.TVal(t)) -> String:
@@ -260,6 +282,8 @@ def rt.print(t: rt.Ty, v: rt.TVal(t)) -> String:
       x
     case rt.TNum{} n:
       J.js.num(n, "")
+    case rt.TI64{} x:
+      x
 
 # Requests read
 # -------------
@@ -419,6 +443,8 @@ def rt.go(+a: rt.Api, +req: W.wr.Req, +ps: List<&2, String>) -> rt.Res<rt.In(a)>
     case rt.Body{+sh, +k} qs:
       rt.body.in(C.js.Val(sh), rt.In(k), String.eq(rt.mime(W.wr.req.headers(req)), "application/json"), rt.go(k, req, qs),
         rt.json.got(sh, C.js.decode(sh, W.wr.utf8(W.wr.req.body(req)))))
+    case rt.Json{+t, +k} qs:
+      rt.body.in(J.js.Json, rt.In(k), String.eq(rt.mime(W.wr.req.headers(req)), "application/json"), rt.go(k, req, qs), Sh.sh.read(t, W.wr.req.body(req)))
     case rt.Bytes{+k} qs:
       rt.body.in(List<&2, U32>, rt.In(k), String.eq(rt.mime(W.wr.req.headers(req)), "application/octet-stream") || String.eq(rt.mime(W.wr.req.headers(req)), ""),
         rt.go(k, req, qs), Done{W.wr.req.body(req)})
@@ -467,6 +493,8 @@ def rt.apply(+a: rt.Api, s: rt.Server(a), i: rt.In(a)) -> IO(W.wr.Resp):
     case rt.Peer{+k} f C.js.P{v, j}:
       rt.apply(k, f(v), j)
     case rt.Body{sh, +k} f C.js.P{v, j}:
+      rt.apply(k, f(v), j)
+    case rt.Json{t, +k} f C.js.P{v, j}:
       rt.apply(k, f(v), j)
     case rt.Bytes{+k} f C.js.P{v, j}:
       rt.apply(k, f(v), j)
@@ -518,6 +546,8 @@ def rt.ty.name(t: rt.Ty) -> String:
       "text"
     case rt.TNum{}:
       "decimal"
+    case rt.TI64{}:
+      "int64"
 
 # Each endpoint as a line: its method, path (":name" a capture), query
 # parameters and what else it reads.
@@ -534,6 +564,8 @@ def rt.docs(a: rt.Api, +path: String, +more: String) -> List<&2, String>:
     case rt.Peer{k}:
       rt.docs(k, path, more ++ " [peer]")
     case rt.Body{s, k}:
+      rt.docs(k, path, more ++ " <json>")
+    case rt.Json{t, k}:
       rt.docs(k, path, more ++ " <json>")
     case rt.Bytes{k}:
       rt.docs(k, path, more ++ " <bytes>")

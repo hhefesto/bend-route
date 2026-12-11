@@ -18,6 +18,18 @@ and the shape it answers, a raw application, choices. It means:
 A choice is left-biased: the first hit, or the first final error, else the
 most telling miss. `rt.docs(api)` lists the endpoints from the same value.
 
+**As servant reads a request, where it matters to a client.** A JSON body
+may be named by a bend-json `Shape` (`rt.Json{shape, k}`): it is read as
+aeson's generic `FromJSON` reads it, the server is given the value
+normalized (`J.js.Json`), and a body that does not read is the final 400
+with aeson's own words, as servant answers it (`rt.Body` reads by a
+`Codec` shape, and says only that the body is not the JSON wanted). A
+capture or a parameter may be an Int64 (`rt.TI64{}`): http-api-data's
+signed decimal within 64 bits, given to the server as its digits (`rt.TInt`
+reads into a Nat, and a Nat past 2^48-1 stops a Bend program: a path such
+as `/x/99999999999999999999` would). Written for xpsOasis, whose
+comparison against its Haskell backend checks them.
+
 **Laws** (`PROPOSED.bend`, proved in `PROOF.bend`; `bend PROOF.bend
 --verdict`: ALL PROOFS CHECK). An API means what serving it does, so each
 law is an equation of `rt.serve` on every request and every server:
